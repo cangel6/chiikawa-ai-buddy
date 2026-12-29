@@ -18,36 +18,17 @@
 2. DMG를 열고 앱을 응용 프로그램 폴더로 옮깁니다. ZIP 파일은 압축을 푼 뒤 앱을 응용 프로그램 폴더에 둡니다.
 3. `chiikawa-buddy`를 실행합니다.
 
-## Codex 토큰 집계 연결
+## 토큰 집계 연결
 
-카드 뽑기와 작업 토큰 집계를 사용하려면 Codex CLI가 설치되어 있어야 합니다. 저장소를 받은 뒤 프로젝트 폴더에서 다음 명령을 실행합니다.
+배포용 앱과 이미 사용 중인 Codex 또는 Claude Code로 연결할 수 있습니다. 버디는 앱에 내장된 런타임으로 훅을 실행합니다.
 
-### Windows PowerShell
+1. 버디 캐릭터를 우클릭하고 **훅 연결**에서 **Codex 연결** 또는 **Claude Code 연결**을 선택합니다.
+2. 연결을 확인한 뒤 해당 도구를 다시 열고 새 세션을 시작합니다. Codex는 **설정 → Hooks** 또는 `/hooks`에서 `chiikawa-buddy 앱 연결` 훅을 검토하고 신뢰합니다.
+3. 요청을 보내면 버디가 작업 상태로 바뀌고, 응답이 끝나면 도감에서 토큰 진행도를 확인할 수 있습니다.
 
-```powershell
-codex plugin marketplace add "$PWD"
-codex plugin add chiikawa-buddy@chikawa-local
-```
+이미 같은 도구에 버디 플러그인을 등록했다면, 두 훅이 동시에 실행되지 않도록 기존 버디 플러그인을 비활성화해 주세요. 앱을 다른 위치로 옮긴 뒤에는 메뉴에서 다시 연결할 수 있습니다. 연결을 중단하려면 **훅 연결**의 도구별 **연결 해제**를 선택합니다.
 
-### macOS 또는 Linux
-
-```sh
-codex plugin marketplace add "$PWD"
-codex plugin add chiikawa-buddy@chikawa-local
-```
-
-ChatGPT 데스크톱 앱을 다시 열고 **설정 → Hooks**에서 `chiikawa-buddy` 훅을 검토하고 신뢰합니다. 새 로컬 Codex 대화부터 작업 토큰이 집계됩니다.
-
-## Claude Code 토큰 집계 연결
-
-Claude Code CLI와 Node.js 24 이상이 필요합니다. 저장소를 받은 뒤 프로젝트 폴더에서 다음을 실행합니다. Windows PowerShell과 macOS 셸에서 같은 명령을 사용합니다.
-
-```sh
-claude plugin marketplace add .
-claude plugin install chiikawa-buddy@chikawa-local
-```
-
-같은 컴퓨터에서 버디 앱을 열고 Claude Code를 새로 실행합니다. 요청을 보내면 버디가 작업 상태로 바뀌고, 응답이 끝나면 도감에서 토큰 진행도를 확인할 수 있습니다. Codex와 Claude Code의 토큰은 같은 카드 진행도에 합산되며, Claude Code의 캐시 읽기 토큰은 집계에서 제외합니다.
+Codex와 Claude Code의 토큰은 같은 카드 진행도에 합산되며, Claude Code의 캐시 읽기 토큰은 집계에서 제외합니다.
 
 ## 소스에서 실행하기
 

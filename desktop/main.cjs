@@ -1,8 +1,9 @@
-const { app, BrowserWindow, Menu, ipcMain, screen } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, screen } = require('electron')
 const { spawn } = require('node:child_process')
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 const readline = require('node:readline')
+const { hookSettingsPath, setHookConnection } = require('./hook-connection.cjs')
 
 app.setName('chiikawa-buddy')
 
@@ -19,7 +20,8 @@ let closing = false
 
 const appRoot = app.getAppPath()
 const appIcon = join(__dirname, 'chiikawa-icon.png')
-const serverScript = join(appRoot, 'plugins', 'chiikawa-buddy', 'web', 'server.mjs')
+const pluginRoot = join(appRoot, 'plugins', 'chiikawa-buddy')
+const serverScript = join(pluginRoot, 'web', 'server.mjs')
 const speechSize = { width: 192, height: 64 }
 const preferencePath = () => join(app.getPath('userData'), 'buddy-window.json')
 
@@ -156,6 +158,35 @@ function openCollection() {
   collectionWindow.focus()
 }
 
+async function changeHookConnection(tool, enabled) {
+  const name = tool === 'codex' ? 'Codex' : 'Claude Code'
+  const action = enabled ? '연결' : '연결 해제'
+  const file = hookSettingsPath(tool)
+  const { response } = await dialog.showMessageBox(petWindow, {
+    type: 'question',
+    message: `${name} 버디 훅 ${action}`,
+    detail: `이 컴퓨터에서 사용하는 ${name}의 사용자 설정을 업데이트합니다.\n${file}`,
+    buttons: ['취소', action],
+    cancelId: 0,
+    defaultId: 1,
+  })
+  if (response !== 1) return
+
+  try {
+    await setHookConnection({ tool, file, hookDirectory: join(pluginRoot, 'hooks'), executable: process.execPath, enabled })
+    const detail = enabled && tool === 'codex'
+      ? 'Codex를 다시 열고 설정 → Hooks 또는 /hooks에서 chiikawa-buddy 앱 연결 훅을 검토하고 신뢰해 주세요.'
+      : `${name}를 다시 열어 새 세션에 적용해 주세요.`
+    await dialog.showMessageBox(petWindow, {
+      type: 'info', message: `${name} 버디 훅 ${action} 완료`, detail,
+    })
+  } catch (error) {
+    await dialog.showMessageBox(petWindow, {
+      type: 'error', message: `${name} 버디 훅 ${action} 실패`, detail: error.message,
+    })
+  }
+}
+
 function createPet() {
   const bounds = savedBounds() || (() => {
     const { workArea } = screen.getPrimaryDisplay()
@@ -197,6 +228,13 @@ function createPet() {
     Menu.buildFromTemplate([
       { label: 'chiikawa-buddy 열기', click: openCollection },
       { label: '한마디 보기', click: () => petWindow?.webContents.send('say-line') },
+      { label: '훅 연결', submenu: [
+        { label: 'Codex 연결', click: () => changeHookConnection('codex', true) },
+        { label: 'Claude Code 연결', click: () => changeHookConnection('claude', true) },
+        { type: 'separator' },
+        { label: 'Codex 연결 해제', click: () => changeHookConnection('codex', false) },
+        { label: 'Claude Code 연결 해제', click: () => changeHookConnection('claude', false) },
+      ] },
       { type: 'separator' },
       { label: '버디 종료', click: () => app.quit() },
     ]).popup({ window: petWindow })
@@ -240,7 +278,6 @@ app.whenReady().then(async () => {
     await startServer()
     createPet()
   } catch (error) {
-    const { dialog } = require('electron')
     dialog.showErrorBox('버디 카드 시작 실패', error.message)
     app.quit()
   }
