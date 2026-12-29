@@ -58,8 +58,6 @@ function scheduleSpeech() {
   }, 3000 + Math.random() * 3000)
 }
 
-window.buddy.onSayLine(sayLine)
-
 document.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return
   event.target.setPointerCapture?.(event.pointerId)

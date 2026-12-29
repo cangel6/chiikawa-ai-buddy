@@ -141,7 +141,6 @@ private final class BuddyApp: NSObject, NSApplicationDelegate {
         view.savePosition = { prefs.set(NSStringFromPoint($0), forKey: "PetOrigin") }
         let menu = NSMenu()
         menu.addItem(withTitle: "버디 카드 열기", action: #selector(openCollection), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "한마디 보기", action: #selector(showLine), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "버디 종료", action: #selector(quit), keyEquivalent: "").target = self
         view.menu = menu
@@ -275,7 +274,7 @@ private final class BuddyApp: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func showLine() {
+    private func showLine() {
         speech.show(from: speechLines, beside: pet)
     }
 

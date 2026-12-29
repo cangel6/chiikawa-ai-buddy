@@ -9,7 +9,6 @@ const characterTabs = byId('character-tabs')
 const characterPanel = byId('character-panel')
 const search = byId('search')
 const drawButton = byId('draw')
-const testRevealButton = byId('test-reveal')
 const reward = byId('reward')
 const rewardActions = byId('reward-actions')
 const equipButton = byId('equip')
@@ -166,24 +165,21 @@ function render(next) {
   byId('collection-count').textContent = `${state.owned.length} / ${cards.length}`
   drawButton.textContent = state.draws > 0 ? `카드 뽑기 (${state.draws}회)` : '뽑기 기회 없음'
   drawButton.disabled = acting || !state.draws
-  testRevealButton.disabled = acting || cards.length === 0
   renderGrid()
 }
 
-function openReward(card, preview = false) {
+function openReward(card) {
   drawn = card
   clearTimeout(revealTimer)
   reward.classList.remove('opening', 'revealed')
-  reward.classList.toggle('preview', preview)
   byId('reward-image').src = `/assets/${drawn.asset}`
   byId('reward-image').alt = drawn.name
   byId('reward-title').textContent = drawn.name
   byId('reward-rarity').textContent = drawn.everyday ? '★ 일상' : '★'.repeat(drawn.rank)
-  byId('reward-kicker').textContent = preview ? '연출 미리보기' : '상자를 열고 있어요…'
+  byId('reward-kicker').textContent = '상자를 열고 있어요…'
   byId('reward-title').hidden = true
   byId('reward-rarity').hidden = true
   rewardActions.hidden = true
-  equipButton.hidden = preview
   reward.showModal()
   void reward.offsetWidth
   reward.classList.add('opening')
@@ -191,7 +187,7 @@ function openReward(card, preview = false) {
     if (!reward.open) return
     reward.classList.remove('opening')
     reward.classList.add('revealed')
-    byId('reward-kicker').textContent = preview ? '연출 미리보기' : '새로 모은 카드'
+    byId('reward-kicker').textContent = '새로 모은 카드'
     byId('reward-title').hidden = false
     byId('reward-rarity').hidden = false
     rewardActions.hidden = false
@@ -210,7 +206,6 @@ async function mutate(event, body, showReward = false) {
   acting = true
   revision++
   drawButton.disabled = true
-  testRevealButton.disabled = true
   equipButton.disabled = true
   notice()
   byId('reward-error').hidden = true
@@ -240,7 +235,6 @@ async function mutate(event, body, showReward = false) {
     acting = false
     equipButton.disabled = false
     if (state) drawButton.disabled = !state.draws
-    testRevealButton.disabled = !state || cards.length === 0
   }
 }
 
@@ -265,10 +259,6 @@ characterTabs.addEventListener('keydown', (event) => {
 })
 search.addEventListener('input', renderGrid)
 drawButton.addEventListener('click', () => mutate('draw', {}, true))
-testRevealButton.addEventListener('click', () => {
-  if (acting || !cards.length || reward.open) return
-  openReward(cards[Math.floor(Math.random() * cards.length)], true)
-})
 equipButton.addEventListener('click', () => pick(drawn.id))
 byId('close-reward').addEventListener('click', () => reward.close())
 reward.addEventListener('close', () => {

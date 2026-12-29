@@ -7,5 +7,4 @@ contextBridge.exposeInMainWorld('buddy', {
   openCollection: () => ipcRenderer.send('open-collection'),
   showBubble: (line) => ipcRenderer.send('show-bubble', line),
   hideBubble: () => ipcRenderer.send('hide-bubble'),
-  onSayLine: (callback) => ipcRenderer.on('say-line', callback),
 })

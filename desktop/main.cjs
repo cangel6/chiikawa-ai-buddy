@@ -290,7 +290,6 @@ function createPet() {
   petWindow.webContents.on('context-menu', () => {
     Menu.buildFromTemplate([
       { label: 'chiikawa-buddy 열기', click: openCollection },
-      { label: '한마디 보기', click: () => petWindow?.webContents.send('say-line') },
       { label: '업데이트 확인', enabled: !updateCheck && !applyingUpdate, click: () => checkForUpdates(true) },
       ...(availableUpdate ? [{
         label: `업데이트 실행 (v${availableUpdate.version})`, enabled: !applyingUpdate,
