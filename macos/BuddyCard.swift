@@ -4,13 +4,13 @@ import WebKit
 private struct Card: Decodable {
     let id: String
     let name: String
-    let who: String
     let asset: String
 }
 
 private struct Progress: Decodable {
     let picked: String
     let status: BuddyActivity
+    let speechLines: [String]
 }
 
 @MainActor
@@ -83,7 +83,7 @@ private final class BuddyApp: NSObject, NSApplicationDelegate {
     private var openingCollection = false
     private var startupError: String?
     private let speech = BuddySpeech()
-    private var character = "치이카와"
+    private var speechLines: [String] = []
     private var activity = BuddyActivity.idle
     private var speechLoop: Task<Void, Never>?
 
@@ -222,12 +222,13 @@ private final class BuddyApp: NSObject, NSApplicationDelegate {
             let (data, _) = try await URLSession.shared.data(from: endpoint.appendingPathComponent("api/state"))
             let state = try decoder.decode(Progress.self, from: data)
             if state.picked != displayedCard, let card = cards.first(where: { $0.id == state.picked }) {
+                speech.hide()
                 petView.image = cardImage(asset: card.asset)
                 petView.toolTip = "\(card.name) · 클릭하여 도감 열기"
                 petView.setAccessibilityLabel("\(card.name) 버디")
                 displayedCard = card.id
-                character = card.who
             }
+            speechLines = state.speechLines
             switch state.status {
             case .working: petView.activity = .systemOrange
             case .done: petView.activity = .systemGreen
@@ -275,7 +276,7 @@ private final class BuddyApp: NSObject, NSApplicationDelegate {
     }
 
     @objc private func showLine() {
-        speech.show(character: character, activity: activity, beside: pet)
+        speech.show(from: speechLines, beside: pet)
     }
 
     @objc private func openCollection() {

@@ -6,7 +6,6 @@ contextBridge.exposeInMainWorld('buddy', {
   dragEnd: () => ipcRenderer.send('pet-drag-end'),
   openCollection: () => ipcRenderer.send('open-collection'),
   showBubble: (line) => ipcRenderer.send('show-bubble', line),
-  showLine: (character, working) => ipcRenderer.send('pet-line', character, working),
+  hideBubble: () => ipcRenderer.send('hide-bubble'),
   onSayLine: (callback) => ipcRenderer.on('say-line', callback),
-  onShowLine: (callback) => ipcRenderer.on('show-line', (_event, ...args) => callback(...args)),
 })

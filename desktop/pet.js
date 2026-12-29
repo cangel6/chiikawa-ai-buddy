@@ -3,7 +3,8 @@ const image = document.getElementById('pet')
 const statusDot = document.getElementById('status-dot')
 let downPoint
 let moved = false
-let character = '치이카와'
+let picked
+let speechLines = []
 let working = false
 let previousLine
 let speechTimer
@@ -16,11 +17,13 @@ async function refresh() {
     ])
     const [cards, state] = await Promise.all([cardsResponse.json(), stateResponse.json()])
     const card = cards.find((item) => item.id === state.picked)
-    if (card) {
-      character = card.who
+    if (card && picked !== card.id) {
+      picked = card.id
+      window.buddy.hideBubble()
       image.src = `${server}assets/small/${card.asset}`
       image.title = `${card.name} · 클릭하여 도감 열기`
     }
+    speechLines = state.speechLines ?? []
     const nextWorking = state.status === 'working'
     if (working !== nextWorking) {
       working = nextWorking
@@ -32,15 +35,16 @@ async function refresh() {
         scheduleSpeech()
       } else {
         clearTimeout(speechTimer)
+        window.buddy.hideBubble()
       }
     }
   } catch {}
 }
 
 function sayLine() {
-  const lines = working ? ['훗…!', '아…!', '야아!', '응…'] : ['와…!']
-  const choices = lines.filter((line) => line !== previousLine)
-  previousLine = choices[Math.floor(Math.random() * choices.length)] ?? lines[0]
+  if (!speechLines.length) return
+  const choices = speechLines.filter((line) => line !== previousLine)
+  previousLine = choices[Math.floor(Math.random() * choices.length)] ?? speechLines[0]
   window.buddy.showBubble(previousLine)
 }
 
@@ -55,12 +59,6 @@ function scheduleSpeech() {
 }
 
 window.buddy.onSayLine(sayLine)
-window.buddy.onShowLine((nextCharacter, isWorking) => {
-  character = nextCharacter
-  working = isWorking
-  sayLine()
-  if (working) scheduleSpeech()
-})
 
 document.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return

@@ -6,50 +6,17 @@ enum BuddyActivity: String, Decodable {
     case done
 }
 
-private struct Dialogue {
-    let greeting: String
-    let working: [String]
-}
-
-private let dialogue: [String: Dialogue] = [
-    "치이카와": .init(greeting: "와…!", working: ["훗…!", "아…!", "야아!", "응…"]),
-    "하치와레": .init(greeting: "앗, 이거…!", working: ["어떻게든 돼라~!", "앗, 이거…!", "두근두근…!"]),
-    "우사기": .init(greeting: "야하!", working: ["우라라라!", "푸루루루…", "하아?", "야하!"]),
-    "모몽가": .init(greeting: "호오오…?", working: ["어디 보자아…", "호오오…?", "귀엽죠오?"]),
-    "쿠리만쥬": .init(greeting: "홀짝…", working: ["홀짝…", "크으으…", "하아ー…"]),
-    "랏코": .init(greeting: "가볍게 몸을 풀고…", working: ["흔적을 살피는 중", "자세를 바로잡는 중", "끝나면 파르페 한 잔…"]),
-    "시사": .init(greeting: "샤부님이라면 어떻게 하실까?", working: ["오늘도 열심히 알바 중", "면을 탁탁", "주문 나왔습니다!"]),
-    "카니": .init(greeting: "책 너머로 빼꼼", working: ["책장 사이를 뒤적뒤적", "책갈피를 만지작", "쪽지에 꾹꾹"]),
-    "오데": .init(greeting: "오데…", working: ["오데…", "한 글자씩… 꾹… 꾹…", "조심조심…"]),
-    "고블린": .init(greeting: "수군수군…", working: ["수군수군…", "열쇠 짤랑… 짤랑…", "끄덕끄덕"]),
-    "카부토무시": .init(greeting: "파닥파닥", working: ["파닥파닥", "뽈뽈뽈", "톡톡"]),
-    "세이렌": .init(greeting: "으음… ♪", working: ["으음… ♪", "라라라… ♪", "한 소절 더 ♪"])
-]
-
-struct BuddyLines {
-    private var previous: String?
-
-    mutating func next(character: String, isWorking: Bool) -> String {
-        let name = character.split(separator: " ").last.map(String.init) ?? character
-        let lines = dialogue[name == "고서점" ? "카니" : name]
-        guard isWorking else { return lines?.greeting ?? "…" }
-        let pool = lines?.working ?? ["사각사각…", "꼼지락…", "두근두근…"]
-        let line = pool.filter { $0 != previous }.randomElement() ?? pool[0]
-        previous = line
-        return line
-    }
-}
-
 @MainActor
 final class BuddySpeech {
     private var panel: NSPanel?
     private var hideTask: Task<Void, Never>?
-    private var lines = BuddyLines()
+    private var previousLine: String?
 
-    func show(character: String, activity: BuddyActivity, beside pet: NSWindow) {
-        guard let screen = pet.screen else { return }
+    func show(from lines: [String], beside pet: NSWindow) {
+        let line = lines.filter { $0 != previousLine }.randomElement() ?? lines.first
+        guard let screen = pet.screen, let line else { return }
         hide()
-        let line = lines.next(character: character, isWorking: activity == .working)
+        previousLine = line
         let label = NSTextField(labelWithString: line)
         label.font = .systemFont(ofSize: 13, weight: .semibold)
         label.textColor = NSColor(calibratedRed: 0.24, green: 0.16, blue: 0.21, alpha: 1)

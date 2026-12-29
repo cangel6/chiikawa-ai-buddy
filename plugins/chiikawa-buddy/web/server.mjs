@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { cards, openStore } from '../lib/store.mjs'
+import { dialogueFor } from '../lib/dialogue.mjs'
 
 const port = Number(process.env.BUDDY_CARD_PORT ?? 4177)
 const host = '127.0.0.1'
@@ -12,9 +13,17 @@ const files = new Map([
   ['/credits.csv', ['../assets/credits.csv', 'text/csv; charset=utf-8']],
 ])
 const images = new Map()
-for (const { asset } of cards) {
+const cardDialogue = new Map()
+for (const card of cards) {
+  const { asset, id } = card
   images.set(`/assets/${asset}`, [`../assets/${asset}`, 'image/png'])
   images.set(`/assets/small/${asset}`, [`../assets/small/${asset}`, 'image/png'])
+  cardDialogue.set(id, dialogueFor(card))
+}
+
+function readState() {
+  const state = store.read()
+  return { ...state, speechLines: cardDialogue.get(state.picked) ?? [] }
 }
 
 function json(response, code, data) {
@@ -47,7 +56,7 @@ const server = createServer(async (request, response) => {
   try {
     if (request.method === 'GET') {
       if (path === '/api/cards') return json(response, 200, cards)
-      if (path === '/api/state') return json(response, 200, store.read())
+      if (path === '/api/state') return json(response, 200, readState())
       const image = images.get(path)
       const file = image ?? files.get(path)
       if (image) response.setHeader('Cache-Control', 'private, max-age=86400')
@@ -66,12 +75,12 @@ const server = createServer(async (request, response) => {
       if (path === '/api/draw') {
         const drawn = store.draw()
         if (!drawn) return json(response, 409, { error: '사용할 수 있는 뽑기 기회가 없습니다.' })
-        return json(response, 200, { drawn, state: store.read() })
+        return json(response, 200, { drawn, state: readState() })
       }
       if (typeof body.id !== 'string' || !store.pick(body.id)) {
         return json(response, 400, { error: '보유한 카드만 선택할 수 있습니다.' })
       }
-      return json(response, 200, { state: store.read() })
+      return json(response, 200, { state: readState() })
     }
     return json(response, 404, { error: '페이지를 찾을 수 없습니다.' })
   } catch (error) {

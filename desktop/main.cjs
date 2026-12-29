@@ -18,7 +18,9 @@ let speechReady = false
 let closing = false
 
 const appRoot = app.getAppPath()
+const appIcon = join(__dirname, 'chiikawa-icon.png')
 const serverScript = join(appRoot, 'plugins', 'chiikawa-buddy', 'web', 'server.mjs')
+const speechSize = { width: 192, height: 64 }
 const preferencePath = () => join(app.getPath('userData'), 'buddy-window.json')
 
 function savedBounds() {
@@ -45,8 +47,7 @@ function positionSpeech() {
   if (!speechWindow || speechWindow.isDestroyed() || !petWindow || petWindow.isDestroyed()) return
   const [petX, petY] = petWindow.getPosition()
   const area = screen.getDisplayMatching({ x: petX, y: petY, width: 120, height: 120 }).workArea
-  const width = 192
-  const height = 52
+  const { width, height } = speechSize
   const x = Math.max(area.x, Math.min(petX + 60 - width / 2, area.x + area.width - width))
   let y = petY - height - 5
   let side = 'below'
@@ -64,8 +65,7 @@ function showSpeech(line) {
   if (!speechWindow || speechWindow.isDestroyed()) {
     speechReady = false
     speechWindow = new BrowserWindow({
-      width: 192,
-      height: 52,
+      ...speechSize,
       frame: false,
       transparent: true,
       backgroundColor: '#00000000',
@@ -141,6 +141,7 @@ function openCollection() {
       minWidth: 300,
       minHeight: 290,
       title: 'chiikawa-buddy',
+      icon: appIcon,
       show: false,
       autoHideMenuBar: true,
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -222,11 +223,14 @@ ipcMain.on('pet-drag-end', (event) => {
 ipcMain.on('open-collection', (event) => {
   if (event.sender === petWindow?.webContents) openCollection()
 })
-ipcMain.on('pet-line', (event, character, working) => {
-  if (event.sender === petWindow?.webContents) petWindow.webContents.send('show-line', character, working)
-})
 ipcMain.on('show-bubble', (event, line) => {
   if (event.sender === petWindow?.webContents && typeof line === 'string') showSpeech(line)
+})
+ipcMain.on('hide-bubble', (event) => {
+  if (event.sender !== petWindow?.webContents) return
+  pendingSpeech = undefined
+  clearTimeout(speechTimeout)
+  speechWindow?.hide()
 })
 
 app.whenReady().then(async () => {

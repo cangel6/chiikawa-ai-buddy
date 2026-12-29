@@ -27,9 +27,11 @@
       "output": "dist"
     },
     "mac": {
+      "icon": "desktop/chiikawa-icon.png",
       "target": ["dmg", "zip"]
     },
     "win": {
+      "icon": "desktop/chiikawa-icon.png",
       "target": ["nsis", "zip"]
     }
   }
