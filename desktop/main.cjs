@@ -1,9 +1,12 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, screen } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, screen, shell } = require('electron')
 const { spawn } = require('node:child_process')
+const { once } = require('node:events')
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 const readline = require('node:readline')
 const { hookSettingsPath, setHookConnection } = require('./hook-connection.cjs')
+const { appBundle, installedWithBrew } = require('./brew-update.cjs')
+const { fetchLatestRelease, isNewer } = require('./release-info.cjs')
 
 app.setName('chiikawa-buddy')
 
@@ -17,12 +20,16 @@ let speechTimeout
 let pendingSpeech
 let speechReady = false
 let closing = false
+let availableUpdate
+let updateCheck
+let applyingUpdate = false
 
 const appRoot = app.getAppPath()
 const appIcon = join(__dirname, 'chiikawa-icon.png')
 const pluginRoot = join(appRoot, 'plugins', 'chiikawa-buddy')
 const serverScript = join(pluginRoot, 'web', 'server.mjs')
 const speechSize = { width: 192, height: 64 }
+const updateInterval = 30 * 60 * 1000
 const preferencePath = () => join(app.getPath('userData'), 'buddy-window.json')
 
 function savedBounds() {
@@ -187,6 +194,62 @@ async function changeHookConnection(tool, enabled) {
   }
 }
 
+async function checkForUpdates(interactive = false) {
+  if (updateCheck) return
+  updateCheck = fetchLatestRelease()
+  try {
+    const release = await updateCheck
+    availableUpdate = release && isNewer(release.version, app.getVersion()) ? release : null
+    if (!interactive) return
+    if (!availableUpdate) {
+      await dialog.showMessageBox(petWindow, {
+        message: release ? '최신 버전을 사용하고 있습니다.' : '공개된 업데이트 릴리즈가 없습니다.',
+        detail: `현재 버전 ${app.getVersion()}`,
+      })
+      return
+    }
+    const { response } = await dialog.showMessageBox(petWindow, {
+      message: `새 버전 v${availableUpdate.version}이 있습니다.`,
+      detail: [`현재 버전 ${app.getVersion()}`, availableUpdate.notes].filter(Boolean).join('\n\n'),
+      buttons: ['닫기', '업데이트 실행'], cancelId: 0,
+    })
+    if (response === 1) await applyUpdate(availableUpdate)
+  } catch (error) {
+    if (interactive) await dialog.showMessageBox(petWindow, {
+      type: 'error', message: '업데이트를 확인하지 못했습니다.', detail: error.message,
+    })
+  } finally {
+    updateCheck = undefined
+  }
+}
+
+async function applyUpdate(release) {
+  if (!release || applyingUpdate) return
+  applyingUpdate = true
+  try {
+    if (process.platform === 'darwin' && app.isPackaged) {
+      const bundle = appBundle(process.execPath)
+      const brew = await installedWithBrew(bundle)
+      if (brew) {
+        const worker = spawn(process.execPath, [join(__dirname, 'brew-update.cjs'), String(process.pid), bundle, brew], {
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, detached: true, stdio: 'ignore',
+        })
+        await once(worker, 'spawn')
+        worker.unref()
+        app.quit()
+        return
+      }
+    }
+    await shell.openExternal(release.url)
+  } catch (error) {
+    await dialog.showMessageBox(petWindow, {
+      type: 'error', message: '업데이트를 시작하지 못했습니다.', detail: error.message,
+    })
+  } finally {
+    applyingUpdate = false
+  }
+}
+
 function createPet() {
   const bounds = savedBounds() || (() => {
     const { workArea } = screen.getPrimaryDisplay()
@@ -228,6 +291,11 @@ function createPet() {
     Menu.buildFromTemplate([
       { label: 'chiikawa-buddy 열기', click: openCollection },
       { label: '한마디 보기', click: () => petWindow?.webContents.send('say-line') },
+      { label: '업데이트 확인', enabled: !updateCheck && !applyingUpdate, click: () => checkForUpdates(true) },
+      ...(availableUpdate ? [{
+        label: `업데이트 실행 (v${availableUpdate.version})`, enabled: !applyingUpdate,
+        click: () => applyUpdate(availableUpdate),
+      }] : []),
       { label: '훅 연결', submenu: [
         { label: 'Codex 연결', click: () => changeHookConnection('codex', true) },
         { label: 'Claude Code 연결', click: () => changeHookConnection('claude', true) },
@@ -277,6 +345,8 @@ app.whenReady().then(async () => {
   try {
     await startServer()
     createPet()
+    void checkForUpdates()
+    setInterval(() => void checkForUpdates(), updateInterval).unref()
   } catch (error) {
     dialog.showErrorBox('버디 카드 시작 실패', error.message)
     app.quit()

@@ -18,6 +18,20 @@
 2. DMG를 열고 앱을 응용 프로그램 폴더로 옮깁니다. ZIP 파일은 압축을 푼 뒤 앱을 응용 프로그램 폴더에 둡니다.
 3. `chiikawa-buddy`를 실행합니다.
 
+Apple Silicon Mac에서 Homebrew를 이미 사용 중이라면 첫 macOS 릴리즈 공개 후 다음 명령으로 설치할 수 있습니다.
+
+```sh
+brew tap cangel6/chiikawa-ai-buddy https://github.com/cangel6/chiikawa-ai-buddy.git
+brew install --cask cangel6/chiikawa-ai-buddy/chiikawa-buddy
+```
+
+## 앱 업데이트
+
+앱은 시작할 때와 실행 중 30분마다 GitHub Releases에서 최신 정식 버전을 확인합니다. 버디를 우클릭하고 **업데이트 확인**을 선택해 바로 확인할 수도 있습니다. 새 버전이 있으면 **업데이트 실행**이 표시됩니다.
+
+- Homebrew로 설치한 macOS 앱은 **업데이트 실행**을 누르면 앱이 종료되고, Homebrew가 설치본을 갱신한 뒤 앱을 다시 엽니다.
+- DMG·ZIP 또는 Windows 설치 프로그램으로 설치한 경우 **업데이트 실행**을 누르면 새 버전의 다운로드 페이지가 열립니다.
+
 ## 토큰 집계 연결
 
 배포용 앱과 이미 사용 중인 Codex 또는 Claude Code로 연결할 수 있습니다. 버디는 앱에 내장된 런타임으로 훅을 실행합니다.
@@ -46,6 +60,17 @@ npm run package
 ```
 
 빌드 파일은 `dist/`에 생성됩니다. `dist/`는 Git에 포함되지 않습니다.
+
+### macOS 릴리즈 배포
+
+1. `package.json`과 `package-lock.json`의 버전을 맞추고 Apple Silicon 빌드를 생성합니다.
+
+   ```sh
+   npm run package -- --mac --arm64 --publish never
+   ```
+
+2. 앱 버전 앞에 `v`를 붙인 태그로 GitHub 릴리즈를 작성합니다. `chiikawa-buddy-<버전>-arm64-mac.zip`과 DMG를 첨부한 뒤 정식 릴리즈로 공개합니다.
+3. **Sync Homebrew cask** 워크플로가 GitHub에서 ZIP의 SHA-256 체크섬을 읽고 `main`의 Cask를 갱신합니다. 필요할 때는 GitHub Actions에서 이 워크플로를 다시 실행할 수 있습니다.
 
 ## 데이터와 개인정보
 
