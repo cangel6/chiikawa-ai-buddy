@@ -1,0 +1,11 @@
+{
+  "name": "chikawa-local",
+  "interface": { "displayName": "치이카와 로컬" },
+  "plugins": [
+    {
+      "name": "chiikawa-buddy",
+      "source": { "source": "local", "path": "./plugins/chiikawa-buddy" },
+      "policy": { "installation": "AVAILABLE" }
+    }
+  ]
+}

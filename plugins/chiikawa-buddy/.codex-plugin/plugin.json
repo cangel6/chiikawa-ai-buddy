@@ -1,0 +1,11 @@
+{
+  "name": "chiikawa-buddy",
+  "version": "0.1.0",
+  "description": "Codex 작업으로 레벨을 올리고 치이카와 카드를 모으세요.",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "chiikawa-buddy",
+    "shortDescription": "치이카와 카드 도감과 토큰 진행도"
+  }
+}

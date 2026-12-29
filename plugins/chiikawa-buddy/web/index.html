@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f2e8">
+  <title>chiikawa-buddy</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div>
+        <h1>chiikawa-buddy</h1>
+      </div>
+      <span id="activity" class="activity" data-state="idle">연결 중</span>
+    </header>
+
+    <section class="buddy" aria-label="현재 버디">
+      <div class="illustration" id="illustration">
+        <img id="buddy-image" src="/assets/001.png" alt="">
+      </div>
+      <div class="buddy-info">
+        <div class="card-title">
+          <p id="rarity" class="rarity" aria-label="1성">★</p>
+          <h2 id="buddy-name">치이카와</h2>
+          <p id="buddy-theme" class="muted">기본</p>
+        </div>
+        <div class="level-info">
+          <p class="level"><span id="level">1</span> 레벨</p>
+          <p id="tokens" class="muted">0 토큰</p>
+        </div>
+        <progress id="progress" value="0" max="1" aria-label="다음 레벨 진행률"></progress>
+        <p id="remaining" class="muted remaining">다음 레벨까지 100,000 토큰</p>
+        <button type="button" id="draw" class="primary" disabled>카드 뽑기</button>
+        <button type="button" id="test-reveal" class="test-reveal" disabled>뽑기 연출 테스트</button>
+      </div>
+    </section>
+
+    <div id="connection" class="notice" role="status" hidden></div>
+    <details class="collection">
+      <summary class="collection-heading">
+        <span>도감</span>
+        <span id="collection-count" class="count" aria-label="모은 카드 수">1 / 239</span>
+      </summary>
+      <div id="character-tabs" class="character-tabs" role="tablist" aria-label="캐릭터"></div>
+      <div id="character-panel" role="tabpanel">
+        <div class="filters">
+          <div class="segments" aria-label="도감 필터">
+            <button type="button" id="owned-tab" aria-pressed="true">보유</button>
+            <button type="button" id="locked-tab" aria-pressed="false">미보유</button>
+          </div>
+          <label class="sr-only" for="search">카드 검색</label>
+          <input id="search" type="search" placeholder="카드 검색" autocomplete="off">
+        </div>
+        <p id="empty" class="muted" hidden>조건에 맞는 카드가 없습니다.</p>
+        <div id="cards" class="cards" aria-label="카드 목록"></div>
+      </div>
+    </details>
+    <footer><a href="/credits.csv">이미지 출처</a></footer>
+  </main>
+
+  <dialog id="reward" aria-labelledby="reward-title">
+    <p id="reward-kicker" class="reward-kicker">상자를 열고 있어요…</p>
+    <div class="reward-stage" aria-hidden="true">
+      <div class="reveal-box">
+        <div class="box-lid"></div>
+        <div class="box-body"><span>?</span></div>
+      </div>
+      <div class="reveal-card"><img id="reward-image" alt=""></div>
+    </div>
+    <h2 id="reward-title" hidden></h2>
+    <p id="reward-rarity" class="rarity" hidden></p>
+    <div id="reward-actions" class="reward-actions" hidden>
+      <button type="button" id="close-reward">닫기</button>
+      <button type="button" id="equip" class="primary">버디로 선택</button>
+    </div>
+    <p id="reward-error" role="status" hidden></p>
+  </dialog>
+</body>
+</html>

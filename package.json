@@ -1,0 +1,36 @@
+{
+  "name": "chiikawa-buddy",
+  "version": "0.1.0",
+  "description": "A small desktop companion and card collection for macOS and Windows",
+  "main": "desktop/main.cjs",
+  "author": "Buddy Card contributors",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "package:dir": "electron-builder --dir",
+    "package": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.buddycard.desktop",
+    "productName": "chiikawa-buddy",
+    "asar": false,
+    "files": [
+      "desktop/**/*",
+      "plugins/chiikawa-buddy/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "target": ["dmg", "zip"]
+    },
+    "win": {
+      "target": ["nsis", "zip"]
+    }
+  }
+}
