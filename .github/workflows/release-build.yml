@@ -1,0 +1,122 @@
+name: Build release draft
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-build-${{ github.ref }}
+
+jobs:
+  build:
+    if: ${{ !github.event.deleted }}
+    strategy:
+      matrix:
+        runner: [macos-15, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Match the tag to the app version
+        id: version
+        run: |
+          node -e "
+            const tag = process.env.GITHUB_REF_NAME
+            const { version } = require('./package.json')
+            const lock = require('./package-lock.json')
+            const { versionOf } = require('./desktop/release-info.cjs')
+            if (tag !== 'v' + version || versionOf(tag) !== version || lock.version !== version || lock.packages[''].version !== version) {
+              throw new Error('Release tag ' + tag + ' must match package.json and package-lock.json.')
+            }
+            require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + version + '\n')
+          "
+      - run: npm ci
+      - name: Run tests
+        if: runner.os == 'macOS'
+        run: node --test
+      - name: Build macOS ZIP
+        if: runner.os == 'macOS'
+        run: npm run package -- --mac --arm64 --publish never -c.mac.identity=- -c.mac.hardenedRuntime=false -c.mac.notarize=false
+      - name: Build Windows ZIP and installer
+        if: runner.os == 'Windows'
+        run: npm run package -- --win --x64 --publish never
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'macOS'
+        with:
+          name: release-macos-arm64
+          path: dist/chiikawa-buddy-${{ steps.version.outputs.version }}-arm64-mac.zip
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: release-windows-x64
+          path: |
+            dist/chiikawa-buddy-${{ steps.version.outputs.version }}-win.zip
+            dist/chiikawa-buddy Setup ${{ steps.version.outputs.version }}.exe
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+      - name: Attach packages to a release draft
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { readFile, stat } = require('node:fs/promises')
+            const tag = process.env.GITHUB_REF_NAME
+            const version = tag.slice(1)
+            const files = new Map([
+              [`chiikawa-buddy-${version}-arm64-mac.zip`, 'application/zip'],
+              [`chiikawa-buddy-${version}-win.zip`, 'application/zip'],
+              [`chiikawa-buddy Setup ${version}.exe`, 'application/octet-stream'],
+            ])
+            for (const name of files.keys()) {
+              const file = await stat(`release-assets/${name}`)
+              if (!file.isFile() || file.size === 0) throw new Error(`Invalid release file: ${name}`)
+            }
+
+            const repo = context.repo
+            const { repos, git } = github.rest
+            await git.getRef({ ...repo, ref: `tags/${tag}` })
+            const releases = await github.paginate(repos.listReleases, { ...repo, per_page: 100 })
+            let release = releases.find(({ tag_name }) => tag_name === tag)
+            if (release && !release.draft) throw new Error(`Release ${tag} is already published.`)
+            if (!release) {
+              const result = await repos.createRelease({
+                ...repo, tag_name: tag, name: tag, draft: true, generate_release_notes: true,
+              })
+              release = result.data
+            }
+
+            for (const [name, type] of files) {
+              const existing = release.assets.find((asset) => asset.name === name)
+              if (existing?.state === 'uploaded') continue
+              if (existing) await repos.deleteReleaseAsset({ ...repo, asset_id: existing.id })
+              const data = await readFile(`release-assets/${name}`)
+              await repos.uploadReleaseAsset({
+                ...repo, release_id: release.id, name, data,
+                headers: { 'content-type': type, 'content-length': data.length },
+              })
+            }
+
+            core.info(`Release draft: ${release.html_url}`)
