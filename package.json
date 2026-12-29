@@ -28,7 +28,7 @@
     },
     "mac": {
       "icon": "desktop/chiikawa-icon.png",
-      "target": ["dmg", "zip"]
+      "target": ["zip"]
     },
     "win": {
       "icon": "desktop/chiikawa-icon.png",
