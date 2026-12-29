@@ -102,6 +102,10 @@ export function openStore(directory = process.env.BUDDY_CARD_DATA_DIR || default
       recorded INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS credited_responses (id TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS claude_usage (
+      id TEXT PRIMARY KEY,
+      tokens INTEGER NOT NULL
+    );
   `)
   db.prepare('INSERT OR IGNORE INTO progress (singleton, picked, owned) VALUES (1, ?, ?)')
     .run(starter, JSON.stringify([starter]))
@@ -189,5 +193,29 @@ export function openStore(directory = process.env.BUDDY_CARD_DATA_DIR || default
     `).run(event.session_id, status, now)
   }
 
-  return { read, draw, pick, record, close: () => db.close() }
+  function recordClaudeUsage(responses) {
+    if (responses.size === 0) return
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      const previousUsage = db.prepare('SELECT tokens FROM claude_usage WHERE id = ?')
+      const saveUsage = db.prepare(`
+        INSERT INTO claude_usage (id, tokens) VALUES (?, ?)
+        ON CONFLICT(id) DO UPDATE SET tokens = excluded.tokens
+      `)
+      let added = 0
+      for (const [id, total] of responses) {
+        const previous = previousUsage.get(id)?.tokens ?? 0
+        if (total <= previous) continue
+        saveUsage.run(id, total)
+        added += total - previous
+      }
+      if (added > 0) db.prepare('UPDATE progress SET tokens = tokens + ? WHERE singleton = 1').run(added)
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  return { read, draw, pick, record, recordClaudeUsage, close: () => db.close() }
 }

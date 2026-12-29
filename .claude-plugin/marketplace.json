@@ -1,11 +1,11 @@
 {
   "name": "chikawa-local",
-  "interface": { "displayName": "치이카와 로컬" },
+  "description": "치이카와 버디와 카드 도감 플러그인",
+  "owner": { "name": "cangel6" },
   "plugins": [
     {
       "name": "chiikawa-buddy",
-      "source": { "source": "local", "path": "./plugins/chiikawa-buddy" },
-      "policy": { "installation": "AVAILABLE" }
+      "source": "./plugins/chiikawa-buddy"
     }
   ]
 }

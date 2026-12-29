@@ -1,6 +1,6 @@
 # chiikawa-ai-buddy
 
-작은 데스크톱 버디와 카드 도감입니다. Windows와 macOS에서 실행할 수 있으며, 앱 화면은 AI 코딩 도구와 별도로 동작합니다. 작업 상태와 토큰을 자동으로 연결하는 플러그인은 현재 Codex용입니다.
+작은 데스크톱 버디와 카드 도감입니다. Windows와 macOS에서 실행할 수 있으며, 앱 화면은 AI 코딩 도구와 별도로 동작합니다. Codex와 Claude Code의 작업 상태와 토큰을 플러그인으로 연결할 수 있습니다.
 
 ## 설치 파일 받기
 
@@ -38,9 +38,16 @@ codex plugin add chiikawa-buddy@chikawa-local
 
 ChatGPT 데스크톱 앱을 다시 열고 **설정 → Hooks**에서 `chiikawa-buddy` 훅을 검토하고 신뢰합니다. 새 로컬 Codex 대화부터 작업 토큰이 집계됩니다.
 
-## Claude Code에서 사용하기
+## Claude Code 토큰 집계 연결
 
-데스크톱 버디 앱은 Claude Code를 사용할 때도 실행할 수 있습니다. 다만 Claude Code 세션의 작업 상태와 토큰을 자동 집계하는 훅은 아직 제공하지 않습니다. 위의 Codex 플러그인 명령은 Claude Code에 적용되지 않습니다.
+Claude Code CLI와 Node.js 24 이상이 필요합니다. 저장소를 받은 뒤 프로젝트 폴더에서 다음을 실행합니다. Windows PowerShell과 macOS 셸에서 같은 명령을 사용합니다.
+
+```sh
+claude plugin marketplace add .
+claude plugin install chiikawa-buddy@chikawa-local
+```
+
+같은 컴퓨터에서 버디 앱을 열고 Claude Code를 새로 실행합니다. 요청을 보내면 버디가 작업 상태로 바뀌고, 응답이 끝나면 도감에서 토큰 진행도를 확인할 수 있습니다. Codex와 Claude Code의 토큰은 같은 카드 진행도에 합산되며, Claude Code의 캐시 읽기 토큰은 집계에서 제외합니다.
 
 ## 소스에서 실행하기
 
@@ -66,7 +73,7 @@ npm run package
 - Windows: `%LOCALAPPDATA%\chiikawa-buddy\progress.sqlite`
 - macOS: `~/Library/Application Support/chiikawa-buddy/progress.sqlite`
 
-토큰 집계를 위해 훅은 토큰 수, 요청 식별자, 작업 상태와 세션 식별자를 처리합니다. 대화 내용이나 트랜스크립트는 저장하지 않습니다.
+토큰 집계를 위해 훅은 토큰 수, 요청 식별자, 작업 상태와 세션 식별자를 처리합니다. Claude Code 훅은 로컬 세션 기록의 응답 식별자와 사용량을 확인합니다. 버디는 대화 내용이나 트랜스크립트를 복사하거나 저장하지 않습니다.
 
 ## 이미지 출처
 
